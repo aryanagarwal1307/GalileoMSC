@@ -54,10 +54,27 @@ The [experiment guide](experiment/README.md) describes the Vite/jsPsych app and
 JATOS setup. Each study uses one timing (pre/during/post): six baseline and six
 congruent trials shuffled together, then one final incongruent trial for
 during/post only.
-Shared JATOS quotas allocate 20 participants per incongruent pair: recruit 120
-during + 120 post; choose a separate sample size for the pre study. The mass slider
+Shared JATOS quotas default to a cap of 40 participants per incongruent pair
+(240 during + 240 post); choose a separate sample size for the pre study.
+JATOS study JSON can restrict recruitment to selected probe pairs with a smaller
+cap for pilot waves; see the [experiment guide](experiment/README.md#recruit-one-incongruent-pair-at-a-time).
+The mass slider
 allows estimates up to 10× in either direction. Rebuild all stimuli before
 running the app because previous manifests do not contain the new probe stills.
+
+## Parse participant data
+
+Put a JATOS results export in `data/`, then run:
+
+```sh
+source py-env/bin/activate
+python -m pip install -r requirements-data.txt
+python data_parsing.py my_results.zip
+```
+
+This saves trial, participant, and all-record CSV tables under
+`data/parsed/my_results/`. See the [data guide](data/README.md) for pandas
+examples and instructions for downloading results from JATOS on Vultr.
 
 ## Lightweight checks
 
