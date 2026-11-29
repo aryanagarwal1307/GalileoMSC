@@ -47,7 +47,12 @@ copy preserves the supplied HTML text, agreement checkbox, Begin button, and
 print button. Edit that repository copy for future consent-form updates.
 
 After consent, the app allocates the incongruent probe (when applicable), preloads
-videos, and requests fullscreen. Participants then read instructions and complete the equal-mass gray
+videos, and requests fullscreen. During loading, the disabled reload button shows
+`Reload in 15s` and counts down. A failed setup can be retried after at least 15
+seconds from the start of that attempt; the button remains disabled while a load
+is still running. Every retry starts a fresh countdown. Successful loading
+continues immediately, without waiting for the countdown.
+Participants then read instructions and complete the equal-mass gray
 practice trial and see: “The two blocks had equal mass. You will not receive any
 more feedback during the main experiment.” They then answer two comprehension
 questions. Failed quizzes repeat instructions/practice. After passing the quiz,
@@ -90,8 +95,9 @@ cannot switch a participant's type. Local/preview selections do not consume quot
 Copy the contents of `dist/` into each study's JATOS-created assets directory and
 create a component whose HTML file is `index.html`. JATOS supplies `jatos.js`.
 
-For the **240 incongruent-probe participants**, recruit **120 in the during study
-and 120 in the post study**, using one production batch per study. This is two
+The current default cap is **40 per incongruent pair per timing**, allowing
+**240 in the during study and 240 in the post study**, using one production batch
+per study. These caps do not require you to recruit everyone at once. This is two
 Prolific studies, not twelve. The pre study needs an additional, separately chosen
 sample size because it contributes no incongruent probes. Prolific launch URLs may
 include `PROLIFIC_PID`, `STUDY_ID`, and `SESSION_ID`; these are recorded. In each
@@ -103,8 +109,8 @@ redirect. If the field is left empty, JATOS displays its default end page.
 The app automatically creates a shared Batch Session entry named
 `galileo_probe_quotas_v1_during` or `galileo_probe_quotas_v1_post`. For each arrival,
 it reserves a pair among those with the fewest completed-plus-reserved places,
-breaking ties randomly. Each pair has a cap of **20**. Thus every block of six
-allocations covers all six pairs, and 120 assignments give exactly 20 per pair.
+breaking ties randomly. Each pair has a default cap of **40**. Thus every block of
+six allocations covers all six pairs, and 240 assignments give exactly 40 per pair.
 The key and participant reservation persist on the JATOS server. Reloads/retries
 reuse the assignment. JATOS versioning rejects conflicting simultaneous writes;
 the app re-reads and recomputes before retrying. It never falls back to unbalanced
@@ -119,7 +125,7 @@ shape (the app initializes it automatically):
 ```json
 {
   "type": "during",
-  "target": 20,
+  "target": 40,
   "reservations": {
     "participant_EXAMPLE_PID": {
       "pair": "wood_to_brick",
@@ -130,7 +136,66 @@ shape (the app initializes it automatically):
 }
 ```
 
-**Attrition/top-ups:** 240 starts cannot guarantee 240 completed responses. In
+### Recruit one incongruent pair at a time
+
+For a first wave of five participants on the **wood ramp → metal table** violation,
+set the **post study's JSON input** to:
+
+```json
+{
+  "experiment_type": "post",
+  "probe_pairs": ["wood_to_metal"],
+  "probe_quota_per_pair": 5
+}
+```
+
+Use `"during"` instead of `"post"` for during-collision responses. The pre study has
+no incongruent probe and does not accept these two probe settings. `metal_to_wood`
+is the opposite directed pair; it is separate from `wood_to_metal`.
+
+Set five places in the matching Prolific study. All five participants still receive
+the six baseline trials and six congruent trials, followed by the same selected
+incongruent scene. Only the final probe assignment is restricted. No stimulus
+regeneration is needed; rebuild/upload the app once to add this feature, then
+control subsequent waves through JATOS JSON input.
+
+`probe_pairs` can contain any nonempty subset of the six directed pairs. The app
+balances new assignments only within that subset. `probe_quota_per_pair` is an
+optional cumulative cap, from 1 to the production maximum in
+`app/experiment.config.ts` (currently 40), counting completed plus reserved places
+for each pair in this JATOS batch. It includes earlier runs: a cap of five with two
+existing wood→metal reservations allows three more. Dropouts need the review and
+release process below if you need five usable completions.
+
+After that wave, you can select the remaining five pairs:
+
+```json
+{
+  "experiment_type": "post",
+  "probe_pairs": [
+    "wood_to_brick", "brick_to_wood", "metal_to_wood",
+    "brick_to_metal", "metal_to_brick"
+  ],
+  "probe_quota_per_pair": 5
+}
+```
+
+Or list just the next single pair if you want to fill them sequentially. New
+allocations stop when all selected pairs reach the cap; the app does not switch
+to other pairs automatically. Change settings between recruitment waves after
+active runs finish. Keep the same JATOS batch and its quota state: earlier
+reservations/completions remain intact, and reloads retain the original assignment.
+The stored `target` remains the production maximum; the JSON setting applies a
+lower cap without resetting it. Omit both optional settings to resume ordinary
+balanced recruitment across all six pairs up to the production maximum.
+
+During and post have independent quotas. Setting a cap of five in each means
+ten participants across those studies, not five total. These settings are read
+from study JSON; the preview-only URL parameter cannot override them. Results
+record `assignment_method: "jatos_targeted_quota"` for a restricted pair pool,
+plus `recruitment_probe_pairs` and `recruitment_quota_per_pair`.
+
+**Attrition/top-ups:** Assigned places cannot guarantee the same number of completed responses. In
 JATOS's Batch Session editor, inspect `reservations`; count `completed` entries
 per pair. After confirming that an abandoned run cannot resume and has no usable
 response, change only that participant's `status` from `reserved` to `released`.
@@ -157,7 +222,7 @@ debrief and summary records are also saved. Durations are milliseconds, video ti
 are seconds, and timestamps are UTC.
 
 `npm test` checks consent gating and setup retry/progression in a DOM test,
-plus all study plans, stale probe metadata, quotas, idempotence and
+plus all study plans, stale probe metadata, balanced/targeted quotas, idempotence and
 simulated concurrent JATOS arrivals/completions. `npm run build` also checks all
 required video/probe assets. Rebuild stimuli before expecting that production
 check to pass. Fullscreen/playback behavior should be checked in your deployed

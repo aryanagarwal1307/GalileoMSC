@@ -15,18 +15,38 @@ export class PreparationPlugin {
     const retry = document.createElement("button");
     retry.type = "button";
     retry.className = "primary-button";
-    retry.textContent = "Retry setup";
+    retry.disabled = true;
+    let loading = false;
+    let retryAt = 0;
+    let countdown: number | undefined;
+    const updateRetry = () => {
+      const seconds = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
+      retry.disabled = loading || seconds > 0;
+      retry.textContent = seconds > 0 ? `Reload in ${seconds}s`
+        : loading ? "Loading stimuli…" : "Reload stimuli";
+    };
     const prepare = async () => {
-      retry.hidden = true;
+      // Give each attempt 15 seconds, and never start two loads at once.
+      if (loading || Date.now() < retryAt) return;
+      loading = true;
+      retryAt = Date.now() + 15_000;
+      window.clearInterval(countdown);
+      updateRetry();
+      countdown = window.setInterval(() => {
+        updateRetry();
+        if (Date.now() >= retryAt) window.clearInterval(countdown);
+      }, 1000);
       status.className = "status-loading";
       status.textContent = "Loading practice and trial videos…";
       try {
         await trial.prepare();
+        window.clearInterval(countdown);
         this.jsPsych.finishTrial({ record_type: "preparation" });
       } catch (error) {
+        loading = false;
         status.className = "status-error";
         status.textContent = `Experiment setup failed: ${error instanceof Error ? error.message : String(error)}.`;
-        retry.hidden = false;
+        updateRetry();
       }
     };
     retry.addEventListener("click", () => { void prepare(); });

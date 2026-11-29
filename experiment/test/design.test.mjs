@@ -9,7 +9,7 @@ import { build } from "esbuild";
 const temporary = mkdtempSync(join(tmpdir(), "galileo-experiment-test-"));
 after(() => rmSync(temporary, { recursive: true, force: true }));
 await build({ stdin: { contents: ["experiment.config", "design", "allocation", "validate"].map((name) => `export * from './app/${name}';`).join("\n"), resolveDir: new URL("..", import.meta.url).pathname }, bundle: true, platform: "node", format: "cjs", outfile: join(temporary, "logic.cjs") });
-const { experimentConfig: config, materialPairs, planTrials, quotaCounts, reserveInState, allocateProbe, completeProbe, validateExperiment } = createRequire(import.meta.url)(join(temporary, "logic.cjs"));
+const { experimentConfig: config, materialPairs, planTrials, quotaCounts, reserveInState, allocateProbe, completeProbe, probeRecruitment, validateExperiment } = createRequire(import.meta.url)(join(temporary, "logic.cjs"));
 
 test("all study types shuffle baseline and congruent trials together and keep the incongruent probe last", () => {
   for (const type of ["pre", "during", "post"]) for (const pair of materialPairs) {
@@ -46,9 +46,9 @@ test("quotas balance 120 starts, keep reloads stable, and permit an explicit dro
 function batchServer() {
   const data = new Map();
   let version = 0;
-  const client = (pid) => {
+  const client = (pid, studyInput) => {
     let seenVersion;
-    return { urlQueryParameters: { PROLIFIC_PID: pid }, batchSession: {
+    return { studyInput, urlQueryParameters: { PROLIFIC_PID: pid }, batchSession: {
       get(key) { seenVersion = version; return structuredClone(data.get(key)); },
       async set(key, value) {
         const requestedVersion = seenVersion;
@@ -77,6 +77,71 @@ test("concurrent JATOS arrivals cannot double-claim slots; completion and reload
     await assert.rejects(allocateProbe(server.client("overflow"), type), /places/);
   }
   assert.equal(await allocateProbe({ urlQueryParameters: {} }, "pre"), null);
+});
+
+test("study JSON validates targeted recruitment settings and preserves the default plan", () => {
+  assert.deepEqual(probeRecruitment(undefined, "post"), {
+    pairs: materialPairs, quotaPerPair: config.recruitment.quotaPerPair,
+  });
+  assert.deepEqual(probeRecruitment({ probe_pairs: ["wood_to_metal"], probe_quota_per_pair: 5 }, "during"), {
+    pairs: ["wood_to_metal"], quotaPerPair: 5,
+  });
+  for (const pairs of [[], "wood_to_metal", ["wood_metal"], ["wood_to_metal", "wood_to_metal"], null]) {
+    assert.throws(() => probeRecruitment({ probe_pairs: pairs }, "post"), /probe_pairs/);
+  }
+  for (const quota of [0, -1, 1.5, "5", null, config.recruitment.quotaPerPair + 1]) {
+    assert.throws(() => probeRecruitment({ probe_quota_per_pair: quota }, "post"), /probe_quota_per_pair/);
+  }
+  assert.throws(() => probeRecruitment({ probe_pairs: ["wood_to_metal"] }, "pre"), /no incongruent probe/);
+});
+
+test("five targeted arrivals share one probe; later waves preserve earlier assignments and counts", async () => {
+  const server = batchServer();
+  const firstWave = { probe_pairs: ["wood_to_metal"], probe_quota_per_pair: 5 };
+  const allocations = [];
+  for (let i = 0; i < 5; i++) {
+    const api = server.client(`pilot${i}`, firstWave);
+    // Production assignment comes from study JSON, not participant URL parameters.
+    api.urlQueryParameters.probe_pair = "metal_to_wood";
+    const allocation = await allocateProbe(api, "post");
+    assert.equal(allocation.pair, "wood_to_metal");
+    allocations.push(allocation);
+    await completeProbe(api, allocation, "post");
+  }
+  await assert.rejects(allocateProbe(server.client("overflow", firstWave), "post"), /places/);
+  assert.deepEqual(await allocateProbe(server.client("pilot0", firstWave), "post"), allocations[0]);
+
+  const laterWave = { probe_pairs: materialPairs.filter((pair) => pair !== "wood_to_metal"), probe_quota_per_pair: 5 };
+  for (let i = 0; i < 10; i++) {
+    const allocation = await allocateProbe(server.client(`later${i}`, laterWave), "post");
+    assert.notEqual(allocation.pair, "wood_to_metal");
+  }
+  const counts = quotaCounts(server.data.get(allocations[0].key));
+  assert.equal(counts.find((count) => count.pair === "wood_to_metal").completed, 5);
+  assert.ok(counts.filter((count) => count.pair !== "wood_to_metal").every((count) => count.reserved === 2));
+  // Reloading an earlier run still uses its original probe after the pool changes.
+  assert.equal((await allocateProbe(server.client("pilot0", laterWave), "post")).pair, "wood_to_metal");
+  // Removing the restriction resumes balancing without deleting the pilot counts.
+  const balanced = await allocateProbe(server.client("balanced"), "post");
+  assert.notEqual(balanced.pair, "wood_to_metal");
+  assert.equal(Object.keys(server.data.get(balanced.key).reservations).length, 16);
+});
+
+test("concurrent targeted arrivals cannot exceed five places; released dropouts can be replaced", async () => {
+  const server = batchServer();
+  const settings = { probe_pairs: ["wood_to_metal"], probe_quota_per_pair: 5 };
+  const clients = Array.from({ length: 12 }, (_, i) => server.client(`targeted${i}`, settings));
+  const results = await Promise.allSettled(clients.map((api) => allocateProbe(api, "during")));
+  const admitted = results.filter((result) => result.status === "fulfilled").map((result) => result.value);
+  assert.equal(admitted.length, 5);
+  assert.ok(admitted.every((allocation) => allocation.pair === "wood_to_metal"));
+  assert.equal(results.filter((result) => result.status === "rejected").length, 7);
+  const state = server.data.get(admitted[0].key);
+  assert.equal(quotaCounts(state).find((count) => count.pair === "wood_to_metal").reserved, 5);
+  state.reservations[admitted[0].owner].status = "released";
+  const replacement = await allocateProbe(server.client("replacement", settings), "during");
+  assert.equal(replacement.pair, "wood_to_metal");
+  assert.equal(quotaCounts(server.data.get(replacement.key)).find((count) => count.pair === "wood_to_metal").reserved, 5);
 });
 
 test("manifest validation accepts new exact probes and rejects obsolete probe timing", () => {

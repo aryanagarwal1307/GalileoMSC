@@ -2,7 +2,11 @@
 export interface JatosApi {
   onLoad(callback: () => void): void;
   urlQueryParameters: Record<string, string | undefined>;
-  studyInput?: { experiment_type?: string };
+  studyInput?: {
+    experiment_type?: string;
+    probe_pairs?: unknown;
+    probe_quota_per_pair?: unknown;
+  };
   batchSessionVersioning?: boolean;
   batchSession?: {
     get(key: string): unknown;

@@ -8,6 +8,10 @@ logs/
 
 # Generated batch outputs
 results/
+# Keep participant exports and parsed tables local; retain the usage guide.
+/data/*
+!/data/README.md
+__pycache__/
 stimuli/generated/trajectories/
 stimuli/generated/frames/
 stimuli/generated/videos/

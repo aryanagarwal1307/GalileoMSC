@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 import { build } from "esbuild";
 import { JSDOM } from "jsdom";
 
-test("external HTML requires consent before preparation; failed setup can retry and resolves the prepared plan", async () => {
+test("consent precedes loading; reload counts down for 15s and cannot overlap an active load", async (t) => {
   const directory = mkdtempSync(join(tmpdir(), "galileo-consent-test-"));
   const dom = new JSDOM('<main id="app"></main>', { url: "http://localhost/", pretendToBeVisual: true });
   const originals = new Map();
@@ -31,10 +31,16 @@ test("external HTML requires consent before preparation; failed setup can retry 
   try {
     await build({ stdin: { contents: "export { initJsPsych, ParameterType } from 'jspsych'; export * from './app/consent'; export * from './app/preparation';", resolveDir: new URL("..", import.meta.url).pathname }, bundle: true, platform: "node", format: "cjs", outfile: join(directory, "consent.cjs") });
     const { initJsPsych, ParameterType, createConsentTrial, PreparationPlugin } = createRequire(import.meta.url)(join(directory, "consent.cjs"));
+    let now = Date.now();
+    let countdown;
+    t.mock.method(Date, "now", () => now);
+    t.mock.method(dom.window, "setInterval", (callback) => { countdown = callback; return 1; });
+    t.mock.method(dom.window, "clearInterval", () => { countdown = undefined; });
     const display = document.querySelector("#app");
     const jsPsych = initJsPsych({ display_element: display });
     let attempts = 0;
     let plan;
+    let failSlowLoad;
     class AfterPreparation {
       static info = { name: "test-prepared-plan", version: "1.0.0", parameters: { assignment: { type: ParameterType.OBJECT, default: undefined } }, data: {} };
       constructor(instance) { this.jsPsych = instance; }
@@ -45,6 +51,7 @@ test("external HTML requires consent before preparation; failed setup can retry 
       { type: PreparationPlugin, prepare: async () => {
         attempts++;
         if (attempts === 1) throw new Error("Temporary loading failure");
+        if (attempts === 2) await new Promise((_resolve, reject) => { failSlowLoad = reject; });
         plan = { scene: "wood_to_brick", phase: "baseline" };
       } },
       { type: AfterPreparation, assignment: () => plan },
@@ -66,7 +73,21 @@ test("external HTML requires consent before preparation; failed setup can retry 
     assert.equal(attempts, 0);
     checkbox.checked = true;
     begin.click();
-    await waitFor(() => [...display.querySelectorAll("button")].some((button) => button.textContent === "Retry setup" && !button.hidden));
+    await waitFor(() => display.textContent.includes("Temporary loading failure"));
+    const reload = display.querySelector("button");
+    assert.equal(reload.hidden, false);
+    assert.equal(reload.disabled, true);
+    assert.equal(reload.textContent, "Reload in 15s");
+    reload.click();
+    assert.equal(attempts, 1);
+    now += 14_000;
+    countdown();
+    assert.equal(reload.disabled, true);
+    assert.equal(reload.textContent, "Reload in 1s");
+    now += 1000;
+    countdown();
+    assert.equal(reload.disabled, false);
+    assert.equal(reload.textContent, "Reload stimuli");
     const consentRecord = jsPsych.data.get().values()[0];
     assert.equal(consentRecord.record_type, "consent");
     assert.equal(consentRecord.trial_type, "external-html");
@@ -76,9 +97,26 @@ test("external HTML requires consent before preparation; failed setup can retry 
     assert.ok(consentRecord.rt >= 0);
     assert.match(display.textContent, /Temporary loading failure/);
     assert.equal(attempts, 1);
-    [...display.querySelectorAll("button")].find((button) => button.textContent === "Retry setup").click();
-    await run;
+    reload.click();
     assert.equal(attempts, 2);
+    assert.equal(reload.disabled, true);
+    assert.equal(reload.textContent, "Reload in 15s");
+    // Even a synthetic click must not start a second concurrent request.
+    reload.dispatchEvent(new dom.window.Event("click"));
+    assert.equal(attempts, 2);
+    now += 15_000;
+    countdown();
+    assert.equal(reload.disabled, true);
+    assert.equal(reload.textContent, "Loading stimuli…");
+    reload.dispatchEvent(new dom.window.Event("click"));
+    assert.equal(attempts, 2);
+    failSlowLoad(new Error("Slow loading failure"));
+    await waitFor(() => display.textContent.includes("Slow loading failure"));
+    assert.equal(reload.disabled, false);
+    reload.click();
+    await run;
+    assert.equal(attempts, 3);
+    assert.equal(countdown, undefined); // Successful loading clears the timer immediately.
     assert.equal(jsPsych.data.get().filter({ record_type: "consent" }).count(), 1);
     assert.deepEqual(jsPsych.data.get().last(1).values()[0].assignment, plan);
     assert.equal(display.classList.contains("consent-active"), false);

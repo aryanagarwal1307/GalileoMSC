@@ -7,7 +7,7 @@ import "@fontsource/literata/latin-700.css";
 import { experimentConfig as config, materialPairs, type MaterialPair, type StudyType, type ProbeName, type Scene } from "./experiment.config";
 import { probeFor, validateExperiment, videoEntryFor, type VideoManifest } from "./validate";
 import { planTrials, trialCount, type PlannedTrial } from "./design";
-import { allocateProbe, completeProbe, type ProbeAllocation } from "./allocation";
+import { allocateProbe, completeProbe, probeRecruitment, type ProbeAllocation } from "./allocation";
 import { createMassResponseControl } from "./slider";
 import { createConsentTrial } from "./consent";
 import { PreparationPlugin } from "./preparation";
@@ -239,7 +239,9 @@ function startExperiment(): void {
     if (jatosApi && !previewMode) {
       probeAllocation = await allocateProbe(jatosApi, selectedType);
       criticalPair = probeAllocation?.pair ?? null;
-      assignmentMethod = selectedType === "pre" ? "study_configuration" : "jatos_balanced_quota";
+      assignmentMethod = selectedType === "pre" ? "study_configuration"
+        : probeAllocation!.recruitment.pairs.length === materialPairs.length
+          ? "jatos_balanced_quota" : "jatos_targeted_quota";
     } else if (selectedType !== "pre" && !criticalPair) {
       criticalPair = materialPairs[Math.floor(Math.random() * materialPairs.length)];
     }
@@ -258,6 +260,8 @@ function startExperiment(): void {
       assignment_method: assignmentMethod,
       incongruent_probe_pair: criticalPair,
       quota_key: probeAllocation?.key ?? null,
+      recruitment_probe_pairs: probeAllocation?.recruitment.pairs ?? null,
+      recruitment_quota_per_pair: probeAllocation?.recruitment.quotaPerPair ?? null,
     });
     showPreviewPlan(plan);
   };
@@ -314,6 +318,8 @@ function startExperiment(): void {
     assignment_method: assignmentMethod,
     incongruent_probe_pair: criticalPair,
     quota_key: probeAllocation?.key ?? null,
+    recruitment_probe_pairs: probeAllocation?.recruitment.pairs ?? null,
+    recruitment_quota_per_pair: probeAllocation?.recruitment.quotaPerPair ?? null,
     prolific_pid: jatosApi?.urlQueryParameters.PROLIFIC_PID ?? null,
     prolific_study_id: jatosApi?.urlQueryParameters.STUDY_ID ?? null,
     prolific_session_id: jatosApi?.urlQueryParameters.SESSION_ID ?? null,
@@ -943,6 +949,11 @@ function bootstrap(api: JatosApi | null): void {
     } else {
       selectedType = configuredType as StudyType;
       assignmentMethod = "study_configuration";
+      try {
+        probeRecruitment(api.studyInput, selectedType);
+      } catch (error) {
+        startupErrors.push(error instanceof Error ? error.message : String(error));
+      }
     }
   } else if (requestedType !== null) {
     if (!studyTypes.includes(requestedType as StudyType)) startupErrors.push("experiment_type must be pre, during, or post.");
