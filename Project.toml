@@ -23,7 +23,7 @@ Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
 TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
 
 [sources]
-PhyBullet = {rev = "master", url = "https://github.com/CNCLgithub/PhyBullet"}
+PhyBullet = {url = "https://github.com/aryanagarwal1307/PhyBullet.git", rev = "6bb9aaa31122fa90ab065f6efa5dbfe62c4dfae6"}
 PhySMC = {rev = "master", url = "https://github.com/CNCLgithub/PhySMC"}
 
 [compat]
