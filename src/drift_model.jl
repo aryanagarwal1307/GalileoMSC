@@ -3,11 +3,11 @@
 ################################################################################
 
 """
-Drift the unknown object's mass around its previous value.
+Draw one Gaussian increment in natural-log mass per frame.
 """
 @gen function drift_object(ls::RigidBodyLatents, drift_std::Float64)
     prev_mass = ls.data.mass
-    mass ~ trunc_norm(prev_mass, drift_std, 0.0, Inf)
+    mass ~ mass_step(prev_mass, drift_std)
     return update_latents(ls, mass)
 end
 
@@ -58,7 +58,7 @@ Address path is:
     choices = get_choices(tr)
     object_id = tracked_mass_object(get_args(tr)[3])
     prev_mass = choices[:states => t => :drift => :obj => object_id => :mass]
-    mass = {:states => t => :drift => :obj => object_id => :mass} ~ trunc_norm(prev_mass, proposal_drift_std, 0.0, Inf)
+    mass = {:states => t => :drift => :obj => object_id => :mass} ~ mass_step(prev_mass, proposal_drift_std)
     return mass
 end
 
@@ -66,7 +66,7 @@ function drift_inference_procedure(gm_args::Tuple,
                                    obs::Vector{Gen.ChoiceMap},
                                    particles::Int=20,
                                    rejuv_moves::Int=1;
-                                   proposal_drift_std::Float64=0.25)
+                                   proposal_drift_std::Float64=DEFAULT_MASS_LOG_STD.drift_mh)
 
     # gm_args = (T, sim, template, drift_std)
     get_args(t) = (t, gm_args[2:4]...)
@@ -112,7 +112,7 @@ function drift_inference_with_history(gm_args::Tuple,
                                       obs::Vector{Gen.ChoiceMap},
                                       particles::Int=20,
                                       rejuv_moves::Int=1;
-                                      proposal_drift_std::Float64=0.25)
+                                      proposal_drift_std::Float64=DEFAULT_MASS_LOG_STD.drift_mh)
 
     get_args(t) = (t, gm_args[2:4]...)
 
@@ -155,7 +155,7 @@ function run_drift_smoke_test(T::Int, sim, template, drift_std::Float64;
                               particles=30,
                               rejuv_moves=2,
                               ground_truth_mass=nothing,
-                              proposal_drift_std::Float64=0.25)
+                              proposal_drift_std::Float64=DEFAULT_MASS_LOG_STD.drift_mh)
     true_mass = ground_truth_mass === nothing ? template_mass_ratio(template) : Float64(ground_truth_mass)
     true_trace, = Gen.generate(drift_model, (T, sim, template, drift_std), mass_constraint(true_mass, template))
     observed_positions = observations_from_trace(true_trace)
@@ -176,8 +176,8 @@ function run_drift_smoke_test(T::Int, sim, template, drift_std::Float64;
 end
 
 function drift_timing_spec(; label="drift model",
-                           drift_std::Float64=1.5,
-                           proposal_drift_std::Float64=0.25)
+                           drift_std::Float64=DEFAULT_MASS_LOG_STD.drift_step,
+                           proposal_drift_std::Float64=DEFAULT_MASS_LOG_STD.drift_mh)
     return make_pf_timing_spec(
         label = label,
         pf_model = drift_model,
@@ -185,14 +185,16 @@ function drift_timing_spec(; label="drift model",
         online_args = gm_args -> (t -> (t, gm_args[2:4]...)),
         argdiffs = (UnknownChange(), NoChange(), NoChange(), NoChange()),
         rejuvenate! = function (state, t, particles, rejuv_moves)
+            accepted = 0
             for i in 1:particles, s in 1:rejuv_moves
-                state.traces[i], _ = Gen.mh(
+                state.traces[i], moved = Gen.mh(
                     state.traces[i],
                     drift_proposal,
                     (t, proposal_drift_std)
                 )
+                accepted += moved
             end
-            return nothing
+            return accepted
         end
     )
 end

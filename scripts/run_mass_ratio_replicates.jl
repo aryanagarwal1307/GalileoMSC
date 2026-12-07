@@ -37,8 +37,8 @@ function usage()
       --T N                      Number of time steps [120]
       --particles N              Particle count [20]
       --rejuv-moves N            Rejuvenation moves per step [1]
-      --drift-std X              Drift model mass transition std [1.5]
-      --proposal-drift-std X     Drift model mass MH proposal std [0.25]
+      --drift-std X              Per-frame natural-log mass std [$(GalileoMSC.DEFAULT_MASS_LOG_STD.drift_step)]
+      --proposal-drift-std X     MH natural-log mass std [$(GalileoMSC.DEFAULT_MASS_LOG_STD.drift_mh)]
       --msc-birth-aabb-window X  Override MSCParams.birth_aabb_window
       --msc-birth-background-weight X Override MSCParams.birth_background_weight
       --msc-survival-distance-scale X Override MSCParams.survival_distance_scale
@@ -82,8 +82,8 @@ function parse_cli(args)
         "T" => "65",
         "particles" => "20",
         "rejuv_moves" => "1",
-        "drift_std" => "1.5",
-        "proposal_drift_std" => "0.25",
+        "drift_std" => string(GalileoMSC.DEFAULT_MASS_LOG_STD.drift_step),
+        "proposal_drift_std" => string(GalileoMSC.DEFAULT_MASS_LOG_STD.drift_mh),
         "time_bin_size" => "10",
         "seed" => "11",
         "scene_seed" => "11",
@@ -919,6 +919,9 @@ function write_metadata_csv(path, config, collision_time, ground_truth_mass, ela
         ["T", config.T],
         ["particles", config.particles],
         ["rejuv_moves", config.rejuv_moves],
+        ["mass_kernel", "lognormal"],
+        ["initial_mh_log_std", GalileoMSC.INITIAL_MH_LOG_STD[]],
+        ["collision_mass_log_std", config.msc_params.collision_mass_log_std],
         ["drift_std", config.drift_std],
         ["proposal_drift_std", config.proposal_drift_std],
         ["msc_birth_aabb_window", config.msc_params.birth_aabb_window],

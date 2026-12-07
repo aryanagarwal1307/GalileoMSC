@@ -175,7 +175,7 @@ end
 @gen function msc_initial_mass_proposal(tr::Gen.Trace, object_id::Int)
     choices = get_choices(tr)
     prev_mass = choices[:latents => :obj => object_id => :mass]
-    mass = {:latents => :obj => object_id => :mass} ~ trunc_norm(prev_mass, 1.0, 0.0, Inf)
+    mass = {:latents => :obj => object_id => :mass} ~ mass_step(prev_mass, INITIAL_MH_LOG_STD[])
     return mass
 end
 

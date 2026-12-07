@@ -20,7 +20,7 @@ Base.@kwdef struct MSCParams
     age_decay_steps::Float64 = 25.0             # gradual decay of survival
 
     no_birth_weight::Float64 = 0.3              # weight of having no capsule births
-    collision_mass_drift_std::Float64 = 1.0     # std for collision birth-time mass sampling
+    collision_mass_log_std::Float64 = DEFAULT_MASS_LOG_STD.collision  # per capsule birth
     tracked_mass_object::Int = 1                # object to summarize in mass history
 end
 

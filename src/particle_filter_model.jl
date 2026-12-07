@@ -33,7 +33,7 @@ const model = particle_filter_model
 """
 This proposal function implements a random walk for the ramp object's mass.
 
-The proposal is truncated so the sampled mass stays physically valid.
+The proposal is a random walk in log mass, with the candidate stored in mass units.
 """
 @gen function particle_filter_proposal(tr::Gen.Trace)
     choices = get_choices(tr)
@@ -42,7 +42,7 @@ The proposal is truncated so the sampled mass stays physically valid.
     # Only the tracked dynamic object's mass is random in the prior.
     prev_mass = choices[:latents => :obj => object_id => :mass]
 
-    mass = {:latents => :obj => object_id => :mass} ~ trunc_norm(prev_mass, 1.0, 0.0, Inf)
+    mass = {:latents => :obj => object_id => :mass} ~ mass_step(prev_mass, INITIAL_MH_LOG_STD[])
 
     return mass
 end
@@ -214,10 +214,12 @@ function particle_filter_timing_spec(; label="particle filter", proposal_fn=part
         online_args = gm_args -> (t -> (t, gm_args[2:3]...)),
         argdiffs = (UnknownChange(), NoChange(), NoChange()),
         rejuvenate! = function (state, t, particles, rejuv_moves)
+            accepted = 0
             for i in 1:particles, s in 1:rejuv_moves
-                state.traces[i], _ = Gen.mh(state.traces[i], proposal_fn, ())
+                state.traces[i], moved = Gen.mh(state.traces[i], proposal_fn, ())
+                accepted += moved
             end
-            return nothing
+            return accepted
         end
     )
 end

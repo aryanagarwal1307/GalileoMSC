@@ -275,7 +275,7 @@ end
 @gen function msc_collision_clause(prev_objects::BulletState, cap::MSC, params::MSCParams)
     collision = cap::CollisionMSC
     prev_mass = object_mass(prev_objects.latents[collision.a])
-    mass = {:obj => collision.a => :mass} ~ trunc_norm(prev_mass, params.collision_mass_drift_std, 0.0, Inf)
+    mass = {:obj => collision.a => :mass} ~ mass_step(prev_mass, params.collision_mass_log_std)
     log_mass_delta = log(mass / prev_mass)
     return CapsuleDiff(collision.id, [LatentDelta(collision.a, :log_mass, log_mass_delta)])
 end

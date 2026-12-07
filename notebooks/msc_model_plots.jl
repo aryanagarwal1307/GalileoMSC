@@ -27,33 +27,79 @@ begin
     using PlutoUI
     using Gen
     using Statistics
+    using PhyBullet: pb
 end
+
+# ╔═╡ 763a2ee7-568f-43c4-91ee-3eeae67896cb
+md"""
+# Metal→wood model diagnostics
+
+Choose `metal_to_wood_congruent` (physical ratio 8:1) or
+`metal_to_wood_violation` (physical ratio 1:8) in the parameter cell below.
+Geometry, object dimensions, friction, placement, and restitution come from
+`stimuli/config/stimuli.toml`.
+
+This notebook generates a fresh synthetic trajectory and noisy observations
+using that scene. Keeping the generating trace makes the existing particle
+debugger and Bullet camera work. The debugger retains its own object colors.
+
+**The model clock is unchanged.** Time on these plots is a model-step index;
+it should not be read as the stimulus video's 60 fps timeline. The 269 updates
+cover collision and its aftermath, but advance more physical time than the
+recorded action under the current stepping loop.
+"""
 
 # ╔═╡ a62867f7-cad0-443b-9135-58cdd6561e06
 begin
     selected_models = [:particle_filter, :msc]
-    T = 150
+    condition_id = "metal_to_wood_congruent" # Or "metal_to_wood_violation".
+    stimulus = only(filter(s -> s.condition_id == condition_id, load_stimuli()))
+    true_mass_ratio = stimulus.mass_ratio
+    # The saved action has 270 frames, including the initial frame zero.
+    T = round(Int, stimulus.action_duration * stimulus.video_fps) - 1
     particles = 20
     rejuv_moves = 1
-    true_mass_ratio = 2.0
-    obj_frictions = (0.05, 0.2)
-    obj_positions = (0.5, 1.5)
-    slope = 0.9
-    tableRampIntersection = 0.0
-    restitution = 0.5
     time_bin_size = 3
+    collision_window_radius = 20
     rng_seed = 11
 end
 
+# ╔═╡ 9e1c1b78-3aad-49b5-9522-b7a02142b5c9
+md"""
+## Where to edit the initial prior
+
+Edit the **Initial prior** section of `src/common.jl`:
+
+- `MASS_PRIOR_LOW`: lower mass-ratio bound.
+- `MASS_PRIOR_CENTER`: density peak, currently $(GalileoMSC.MASS_PRIOR_CENTER).
+- `MASS_PRIOR_HIGH`: upper bound.
+- `MASS_PRIOR_LOG_STD`: width in natural-log units.
+
+To center on appearance at 8:1, the center would be 8 and the upper bound must
+be greater than 8. To include physical 1:8 in the support as well, choose a lower
+bound below 0.125. Bounds must satisfy `0 < low < center < high`.
+The appearance-based center would stay 8 for both conditions.
+
+These are shared package settings; restart the notebook's Julia process after
+editing the constants. The current prior is shown in the scene summary below.
+No prior values are changed by this notebook. The separate behavioural comparison
+notebook has its own local prior, which does not configure this notebook.
+"""
+
 # ╔═╡ 109177a5-67d9-42b4-8db0-23c9c929894f
-scene = create_ramp_simulation(
-    mass_ratio = true_mass_ratio,
-    obj_frictions = obj_frictions,
-    obj_positions = obj_positions,
-    slope = slope,
-    tableRampIntersection = tableRampIntersection,
-    restitution = restitution,
-);
+scene = let built = create_ramp_simulation(; stimulus_scene_kwargs(stimulus)...)
+    try
+        # Match the exporter's engine settings without changing PhySMC's stepping loop.
+        pb.setRealTimeSimulation(0; physicsClientId=built.client)
+        pb.setTimeStep(1 / stimulus.physics_hz; physicsClientId=built.client)
+        pb.setPhysicsEngineParameter(; numSubSteps=0, numSolverIterations=50,
+            deterministicOverlappingPairs=1, physicsClientId=built.client)
+        built
+    catch
+        pb.disconnect(; physicsClientId=built.client)
+        rethrow()
+    end
+end;
 
 # ╔═╡ 4a1a9a03-6e00-4e8c-8d52-fd8277af218e
 begin
@@ -61,11 +107,23 @@ begin
 
     (
         package = pathof(GalileoMSC),
+        condition = condition_id,
         mass_ratio = scene.metadata.mass_ratio,
+        appearance_mass_ratio = stimulus.appearance_mass_ratio,
         frictions = scene.metadata.obj_frictions,
+        surface_frictions = scene.metadata.surface_frictions,
+        ramp_dimensions = scene.metadata.obj_ramp_dims,
+        table_dimensions = scene.metadata.obj_table_dims,
         positions = scene.metadata.obj_positions,
         slope = scene.metadata.slope,
         restitution = scene.metadata.restitution,
+        model_updates = T,
+        initial_prior = (
+            low = GalileoMSC.MASS_PRIOR_LOW,
+            center = GalileoMSC.MASS_PRIOR_CENTER,
+            high = GalileoMSC.MASS_PRIOR_HIGH,
+            log_std = GalileoMSC.MASS_PRIOR_LOG_STD,
+        ),
     )
 end
 
@@ -82,9 +140,17 @@ mass_and_msc_cmp = run_mass_ratio_history_comparison(
     seed = rng_seed
 );
 
+# ╔═╡ b81746d1-128a-418d-826a-694d1e9d4cc9
+begin
+    collision_time = mass_and_msc_cmp.collision_time
+    collision_time
+end
+
 # ╔═╡ 2f029d12-2c25-42ec-b089-db8a6733165c
 begin
-    time_window = 50:70
+    # Center the diagnostic on this scene's collision, rather than the old 50:70 window.
+    time_window = collision_time === nothing ? (1:T) :
+        (max(1, collision_time-collision_window_radius):min(T, collision_time+collision_window_radius))
 
     msc_result = only(filter(r -> r.key == :msc, mass_and_msc_cmp.results))
 
@@ -119,7 +185,7 @@ begin
         ts,
         active_mean_scores;
         label = "active capsule",
-        xlabel = "time",
+        xlabel = "model step",
         ylabel = "mean particle log score",
         lw = 3,
         marker = :circle
@@ -137,32 +203,26 @@ end
 plot_mass_ratio_history_comparison(
     mass_and_msc_cmp;
     time_bin_size = time_bin_size,
-    title = "Particle filter vs MSC posterior mass ratio"
+    title = "PF vs MSC mass ratio — $(condition_id)"
 )
-
-# ╔═╡ b81746d1-128a-418d-826a-694d1e9d4cc9
-begin
-    collision_time = mass_and_msc_cmp.collision_time
-    collision_time
-end
 
 # ╔═╡ 74e366ec-8f05-4235-a4e7-b4e17725ee21
 plot_capsule_activation_history(
     mass_and_msc_cmp;
-    title = "MSC capsule activation history"
+    title = "MSC capsule activation — $(condition_id)"
 )
 
 # ╔═╡ d5995f77-6cf6-4867-b21d-72febed2fb8e
 plot_capsule_flame_graph(
     mass_and_msc_cmp;
-    title = "MSC capsule flame graph"
+    title = "MSC capsule flame graph — $(condition_id)"
 )
 
 # ╔═╡ 8678d0a3-f37e-4391-937e-058a3e794052
 plot_mass_ratio_variance_comparison(
     mass_and_msc_cmp;
     time_bin_size = time_bin_size,
-    title = "Particle filter vs MSC posterior variance"
+    title = "PF vs MSC posterior variance — $(condition_id)"
 )
 
 # ╔═╡ 73b9f4f8-2820-4d75-ad41-4e31a23f58e6
@@ -209,9 +269,9 @@ begin
     end
 
     p = plot(
-        xlabel = "time",
+        xlabel = "model step",
         ylabel = "variance change per step",
-        title = "Posterior variance rate of change",
+        title = "Posterior variance rate — $(condition_id)",
         legend = :topright
     )
 
@@ -355,13 +415,15 @@ save_particle_scene_gif(
 
 # ╔═╡ Cell order:
 # ╠═9f5b47fc-1f86-4e7d-8fd0-1600866ef6d5
+# ╟─763a2ee7-568f-43c4-91ee-3eeae67896cb
 # ╠═a62867f7-cad0-443b-9135-58cdd6561e06
+# ╟─9e1c1b78-3aad-49b5-9522-b7a02142b5c9
 # ╠═109177a5-67d9-42b4-8db0-23c9c929894f
 # ╠═4a1a9a03-6e00-4e8c-8d52-fd8277af218e
 # ╠═b9a22540-5d70-47dd-8398-1c8878eef1fb
+# ╠═b81746d1-128a-418d-826a-694d1e9d4cc9
 # ╠═2f029d12-2c25-42ec-b089-db8a6733165c
 # ╠═091847d1-a86d-4664-9262-f85436e67886
-# ╠═b81746d1-128a-418d-826a-694d1e9d4cc9
 # ╠═74e366ec-8f05-4235-a4e7-b4e17725ee21
 # ╠═d5995f77-6cf6-4867-b21d-72febed2fb8e
 # ╠═8678d0a3-f37e-4391-937e-058a3e794052

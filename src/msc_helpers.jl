@@ -158,11 +158,13 @@ function msc_timing_spec(; label="MSC v0", params::MSCParams=DEFAULT_MSC_PARAMS)
         online_args = gm_args -> (t -> (t, gm_args[2:4]...)),
         argdiffs = (UnknownChange(), NoChange(), NoChange(), NoChange()),
         rejuvenate! = function (state, t, particles, rejuv_moves)
+            accepted = 0
             for i in 1:particles, s in 1:rejuv_moves
                 checkpoint = msc_last_clause_checkpoint(state.traces[i], t)
-                state.traces[i], _ = msc_proposal(state.traces[i], checkpoint...)
+                state.traces[i], moved = msc_proposal(state.traces[i], checkpoint...)
+                accepted += moved
             end
-            return nothing
+            return accepted
         end
     )
 end

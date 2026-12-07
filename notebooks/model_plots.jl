@@ -23,8 +23,8 @@ begin
     n_scenes = 1
     particles = 30
     rejuv_moves = 1
-    drift_std = 1.0
-    proposal_drift_std = 1.0
+    drift_std = GalileoMSC.DEFAULT_MASS_LOG_STD.drift_step
+    proposal_drift_std = GalileoMSC.DEFAULT_MASS_LOG_STD.drift_mh
     true_mass_ratio = 1.75
 end
 

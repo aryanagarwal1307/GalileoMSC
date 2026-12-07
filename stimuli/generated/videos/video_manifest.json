@@ -1,0 +1,605 @@
+{
+  "complete_condition_set": true,
+  "expected_condition_count": 12,
+  "duration_policy": "empty scene, stationary objects, fixed action; no endpoint hold",
+  "conditions": [
+    {
+      "condition_id": "wood_to_brick_congruent",
+      "video_path": "wood_to_brick_congruent.mp4",
+      "fps": 60.0,
+      "frame_count": 330,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "duration_seconds": 5.5,
+      "trajectory_frame_count": 270,
+      "trajectory_frame_offset": 60,
+      "empty_scene_frames": 48,
+      "object_preview_frames": 12,
+      "first_contact_time_seconds": 3.275,
+      "probes": {
+        "baseline": {
+          "frame": 197,
+          "trajectory_frame": 137,
+          "time_seconds": 3.283333333333333,
+          "offset_ms": -1000,
+          "image_path": "wood_to_brick_congruent_baseline.png"
+        },
+        "preCollision": {
+          "frame": 245,
+          "trajectory_frame": 185,
+          "time_seconds": 4.083333333333333,
+          "offset_ms": -200,
+          "image_path": "wood_to_brick_congruent_preCollision.png"
+        },
+        "collision": {
+          "frame": 269,
+          "trajectory_frame": 209,
+          "time_seconds": 4.483333333333333,
+          "offset_ms": 200,
+          "image_path": "wood_to_brick_congruent_collision.png"
+        },
+        "postCollision": {
+          "frame": 317,
+          "trajectory_frame": 257,
+          "time_seconds": 5.283333333333333,
+          "offset_ms": 1000,
+          "image_path": "wood_to_brick_congruent_postCollision.png"
+        }
+      }
+    },
+    {
+      "condition_id": "brick_to_wood_congruent",
+      "video_path": "brick_to_wood_congruent.mp4",
+      "fps": 60.0,
+      "frame_count": 330,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "duration_seconds": 5.5,
+      "trajectory_frame_count": 270,
+      "trajectory_frame_offset": 60,
+      "empty_scene_frames": 48,
+      "object_preview_frames": 12,
+      "first_contact_time_seconds": 3.275,
+      "probes": {
+        "baseline": {
+          "frame": 197,
+          "trajectory_frame": 137,
+          "time_seconds": 3.283333333333333,
+          "offset_ms": -1000,
+          "image_path": "brick_to_wood_congruent_baseline.png"
+        },
+        "preCollision": {
+          "frame": 245,
+          "trajectory_frame": 185,
+          "time_seconds": 4.083333333333333,
+          "offset_ms": -200,
+          "image_path": "brick_to_wood_congruent_preCollision.png"
+        },
+        "collision": {
+          "frame": 269,
+          "trajectory_frame": 209,
+          "time_seconds": 4.483333333333333,
+          "offset_ms": 200,
+          "image_path": "brick_to_wood_congruent_collision.png"
+        },
+        "postCollision": {
+          "frame": 317,
+          "trajectory_frame": 257,
+          "time_seconds": 5.283333333333333,
+          "offset_ms": 1000,
+          "image_path": "brick_to_wood_congruent_postCollision.png"
+        }
+      }
+    },
+    {
+      "condition_id": "wood_to_metal_congruent",
+      "video_path": "wood_to_metal_congruent.mp4",
+      "fps": 60.0,
+      "frame_count": 330,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "duration_seconds": 5.5,
+      "trajectory_frame_count": 270,
+      "trajectory_frame_offset": 60,
+      "empty_scene_frames": 48,
+      "object_preview_frames": 12,
+      "first_contact_time_seconds": 3.275,
+      "probes": {
+        "baseline": {
+          "frame": 197,
+          "trajectory_frame": 137,
+          "time_seconds": 3.283333333333333,
+          "offset_ms": -1000,
+          "image_path": "wood_to_metal_congruent_baseline.png"
+        },
+        "preCollision": {
+          "frame": 245,
+          "trajectory_frame": 185,
+          "time_seconds": 4.083333333333333,
+          "offset_ms": -200,
+          "image_path": "wood_to_metal_congruent_preCollision.png"
+        },
+        "collision": {
+          "frame": 269,
+          "trajectory_frame": 209,
+          "time_seconds": 4.483333333333333,
+          "offset_ms": 200,
+          "image_path": "wood_to_metal_congruent_collision.png"
+        },
+        "postCollision": {
+          "frame": 317,
+          "trajectory_frame": 257,
+          "time_seconds": 5.283333333333333,
+          "offset_ms": 1000,
+          "image_path": "wood_to_metal_congruent_postCollision.png"
+        }
+      }
+    },
+    {
+      "condition_id": "metal_to_wood_congruent",
+      "video_path": "metal_to_wood_congruent.mp4",
+      "fps": 60.0,
+      "frame_count": 330,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "duration_seconds": 5.5,
+      "trajectory_frame_count": 270,
+      "trajectory_frame_offset": 60,
+      "empty_scene_frames": 48,
+      "object_preview_frames": 12,
+      "first_contact_time_seconds": 3.275,
+      "probes": {
+        "baseline": {
+          "frame": 197,
+          "trajectory_frame": 137,
+          "time_seconds": 3.283333333333333,
+          "offset_ms": -1000,
+          "image_path": "metal_to_wood_congruent_baseline.png"
+        },
+        "preCollision": {
+          "frame": 245,
+          "trajectory_frame": 185,
+          "time_seconds": 4.083333333333333,
+          "offset_ms": -200,
+          "image_path": "metal_to_wood_congruent_preCollision.png"
+        },
+        "collision": {
+          "frame": 269,
+          "trajectory_frame": 209,
+          "time_seconds": 4.483333333333333,
+          "offset_ms": 200,
+          "image_path": "metal_to_wood_congruent_collision.png"
+        },
+        "postCollision": {
+          "frame": 317,
+          "trajectory_frame": 257,
+          "time_seconds": 5.283333333333333,
+          "offset_ms": 1000,
+          "image_path": "metal_to_wood_congruent_postCollision.png"
+        }
+      }
+    },
+    {
+      "condition_id": "wood_to_metal_violation",
+      "video_path": "wood_to_metal_violation.mp4",
+      "fps": 60.0,
+      "frame_count": 330,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "duration_seconds": 5.5,
+      "trajectory_frame_count": 270,
+      "trajectory_frame_offset": 60,
+      "empty_scene_frames": 48,
+      "object_preview_frames": 12,
+      "first_contact_time_seconds": 3.275,
+      "probes": {
+        "baseline": {
+          "frame": 197,
+          "trajectory_frame": 137,
+          "time_seconds": 3.283333333333333,
+          "offset_ms": -1000,
+          "image_path": "wood_to_metal_violation_baseline.png"
+        },
+        "preCollision": {
+          "frame": 245,
+          "trajectory_frame": 185,
+          "time_seconds": 4.083333333333333,
+          "offset_ms": -200,
+          "image_path": "wood_to_metal_violation_preCollision.png"
+        },
+        "collision": {
+          "frame": 269,
+          "trajectory_frame": 209,
+          "time_seconds": 4.483333333333333,
+          "offset_ms": 200,
+          "image_path": "wood_to_metal_violation_collision.png"
+        },
+        "postCollision": {
+          "frame": 317,
+          "trajectory_frame": 257,
+          "time_seconds": 5.283333333333333,
+          "offset_ms": 1000,
+          "image_path": "wood_to_metal_violation_postCollision.png"
+        }
+      }
+    },
+    {
+      "condition_id": "metal_to_wood_violation",
+      "video_path": "metal_to_wood_violation.mp4",
+      "fps": 60.0,
+      "frame_count": 330,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "duration_seconds": 5.5,
+      "trajectory_frame_count": 270,
+      "trajectory_frame_offset": 60,
+      "empty_scene_frames": 48,
+      "object_preview_frames": 12,
+      "first_contact_time_seconds": 3.275,
+      "probes": {
+        "baseline": {
+          "frame": 197,
+          "trajectory_frame": 137,
+          "time_seconds": 3.283333333333333,
+          "offset_ms": -1000,
+          "image_path": "metal_to_wood_violation_baseline.png"
+        },
+        "preCollision": {
+          "frame": 245,
+          "trajectory_frame": 185,
+          "time_seconds": 4.083333333333333,
+          "offset_ms": -200,
+          "image_path": "metal_to_wood_violation_preCollision.png"
+        },
+        "collision": {
+          "frame": 269,
+          "trajectory_frame": 209,
+          "time_seconds": 4.483333333333333,
+          "offset_ms": 200,
+          "image_path": "metal_to_wood_violation_collision.png"
+        },
+        "postCollision": {
+          "frame": 317,
+          "trajectory_frame": 257,
+          "time_seconds": 5.283333333333333,
+          "offset_ms": 1000,
+          "image_path": "metal_to_wood_violation_postCollision.png"
+        }
+      }
+    },
+    {
+      "condition_id": "wood_to_brick_violation",
+      "video_path": "wood_to_brick_violation.mp4",
+      "fps": 60.0,
+      "frame_count": 330,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "duration_seconds": 5.5,
+      "trajectory_frame_count": 270,
+      "trajectory_frame_offset": 60,
+      "empty_scene_frames": 48,
+      "object_preview_frames": 12,
+      "first_contact_time_seconds": 3.275,
+      "probes": {
+        "baseline": {
+          "frame": 197,
+          "trajectory_frame": 137,
+          "time_seconds": 3.283333333333333,
+          "offset_ms": -1000,
+          "image_path": "wood_to_brick_violation_baseline.png"
+        },
+        "preCollision": {
+          "frame": 245,
+          "trajectory_frame": 185,
+          "time_seconds": 4.083333333333333,
+          "offset_ms": -200,
+          "image_path": "wood_to_brick_violation_preCollision.png"
+        },
+        "collision": {
+          "frame": 269,
+          "trajectory_frame": 209,
+          "time_seconds": 4.483333333333333,
+          "offset_ms": 200,
+          "image_path": "wood_to_brick_violation_collision.png"
+        },
+        "postCollision": {
+          "frame": 317,
+          "trajectory_frame": 257,
+          "time_seconds": 5.283333333333333,
+          "offset_ms": 1000,
+          "image_path": "wood_to_brick_violation_postCollision.png"
+        }
+      }
+    },
+    {
+      "condition_id": "brick_to_wood_violation",
+      "video_path": "brick_to_wood_violation.mp4",
+      "fps": 60.0,
+      "frame_count": 330,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "duration_seconds": 5.5,
+      "trajectory_frame_count": 270,
+      "trajectory_frame_offset": 60,
+      "empty_scene_frames": 48,
+      "object_preview_frames": 12,
+      "first_contact_time_seconds": 3.275,
+      "probes": {
+        "baseline": {
+          "frame": 197,
+          "trajectory_frame": 137,
+          "time_seconds": 3.283333333333333,
+          "offset_ms": -1000,
+          "image_path": "brick_to_wood_violation_baseline.png"
+        },
+        "preCollision": {
+          "frame": 245,
+          "trajectory_frame": 185,
+          "time_seconds": 4.083333333333333,
+          "offset_ms": -200,
+          "image_path": "brick_to_wood_violation_preCollision.png"
+        },
+        "collision": {
+          "frame": 269,
+          "trajectory_frame": 209,
+          "time_seconds": 4.483333333333333,
+          "offset_ms": 200,
+          "image_path": "brick_to_wood_violation_collision.png"
+        },
+        "postCollision": {
+          "frame": 317,
+          "trajectory_frame": 257,
+          "time_seconds": 5.283333333333333,
+          "offset_ms": 1000,
+          "image_path": "brick_to_wood_violation_postCollision.png"
+        }
+      }
+    },
+    {
+      "condition_id": "brick_to_metal_congruent",
+      "video_path": "brick_to_metal_congruent.mp4",
+      "fps": 60.0,
+      "frame_count": 330,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "duration_seconds": 5.5,
+      "trajectory_frame_count": 270,
+      "trajectory_frame_offset": 60,
+      "empty_scene_frames": 48,
+      "object_preview_frames": 12,
+      "first_contact_time_seconds": 3.275,
+      "probes": {
+        "baseline": {
+          "frame": 197,
+          "trajectory_frame": 137,
+          "time_seconds": 3.283333333333333,
+          "offset_ms": -1000,
+          "image_path": "brick_to_metal_congruent_baseline.png"
+        },
+        "preCollision": {
+          "frame": 245,
+          "trajectory_frame": 185,
+          "time_seconds": 4.083333333333333,
+          "offset_ms": -200,
+          "image_path": "brick_to_metal_congruent_preCollision.png"
+        },
+        "collision": {
+          "frame": 269,
+          "trajectory_frame": 209,
+          "time_seconds": 4.483333333333333,
+          "offset_ms": 200,
+          "image_path": "brick_to_metal_congruent_collision.png"
+        },
+        "postCollision": {
+          "frame": 317,
+          "trajectory_frame": 257,
+          "time_seconds": 5.283333333333333,
+          "offset_ms": 1000,
+          "image_path": "brick_to_metal_congruent_postCollision.png"
+        }
+      }
+    },
+    {
+      "condition_id": "metal_to_brick_congruent",
+      "video_path": "metal_to_brick_congruent.mp4",
+      "fps": 60.0,
+      "frame_count": 330,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "duration_seconds": 5.5,
+      "trajectory_frame_count": 270,
+      "trajectory_frame_offset": 60,
+      "empty_scene_frames": 48,
+      "object_preview_frames": 12,
+      "first_contact_time_seconds": 3.275,
+      "probes": {
+        "baseline": {
+          "frame": 197,
+          "trajectory_frame": 137,
+          "time_seconds": 3.283333333333333,
+          "offset_ms": -1000,
+          "image_path": "metal_to_brick_congruent_baseline.png"
+        },
+        "preCollision": {
+          "frame": 245,
+          "trajectory_frame": 185,
+          "time_seconds": 4.083333333333333,
+          "offset_ms": -200,
+          "image_path": "metal_to_brick_congruent_preCollision.png"
+        },
+        "collision": {
+          "frame": 269,
+          "trajectory_frame": 209,
+          "time_seconds": 4.483333333333333,
+          "offset_ms": 200,
+          "image_path": "metal_to_brick_congruent_collision.png"
+        },
+        "postCollision": {
+          "frame": 317,
+          "trajectory_frame": 257,
+          "time_seconds": 5.283333333333333,
+          "offset_ms": 1000,
+          "image_path": "metal_to_brick_congruent_postCollision.png"
+        }
+      }
+    },
+    {
+      "condition_id": "brick_to_metal_violation",
+      "video_path": "brick_to_metal_violation.mp4",
+      "fps": 60.0,
+      "frame_count": 330,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "duration_seconds": 5.5,
+      "trajectory_frame_count": 270,
+      "trajectory_frame_offset": 60,
+      "empty_scene_frames": 48,
+      "object_preview_frames": 12,
+      "first_contact_time_seconds": 3.275,
+      "probes": {
+        "baseline": {
+          "frame": 197,
+          "trajectory_frame": 137,
+          "time_seconds": 3.283333333333333,
+          "offset_ms": -1000,
+          "image_path": "brick_to_metal_violation_baseline.png"
+        },
+        "preCollision": {
+          "frame": 245,
+          "trajectory_frame": 185,
+          "time_seconds": 4.083333333333333,
+          "offset_ms": -200,
+          "image_path": "brick_to_metal_violation_preCollision.png"
+        },
+        "collision": {
+          "frame": 269,
+          "trajectory_frame": 209,
+          "time_seconds": 4.483333333333333,
+          "offset_ms": 200,
+          "image_path": "brick_to_metal_violation_collision.png"
+        },
+        "postCollision": {
+          "frame": 317,
+          "trajectory_frame": 257,
+          "time_seconds": 5.283333333333333,
+          "offset_ms": 1000,
+          "image_path": "brick_to_metal_violation_postCollision.png"
+        }
+      }
+    },
+    {
+      "condition_id": "metal_to_brick_violation",
+      "video_path": "metal_to_brick_violation.mp4",
+      "fps": 60.0,
+      "frame_count": 330,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "duration_seconds": 5.5,
+      "trajectory_frame_count": 270,
+      "trajectory_frame_offset": 60,
+      "empty_scene_frames": 48,
+      "object_preview_frames": 12,
+      "first_contact_time_seconds": 3.275,
+      "probes": {
+        "baseline": {
+          "frame": 197,
+          "trajectory_frame": 137,
+          "time_seconds": 3.283333333333333,
+          "offset_ms": -1000,
+          "image_path": "metal_to_brick_violation_baseline.png"
+        },
+        "preCollision": {
+          "frame": 245,
+          "trajectory_frame": 185,
+          "time_seconds": 4.083333333333333,
+          "offset_ms": -200,
+          "image_path": "metal_to_brick_violation_preCollision.png"
+        },
+        "collision": {
+          "frame": 269,
+          "trajectory_frame": 209,
+          "time_seconds": 4.483333333333333,
+          "offset_ms": 200,
+          "image_path": "metal_to_brick_violation_collision.png"
+        },
+        "postCollision": {
+          "frame": 317,
+          "trajectory_frame": 257,
+          "time_seconds": 5.283333333333333,
+          "offset_ms": 1000,
+          "image_path": "metal_to_brick_violation_postCollision.png"
+        }
+      }
+    }
+  ],
+  "practice": {
+    "condition_id": "practice_equal_mass",
+    "video_path": "practice_equal_mass.mp4",
+    "fps": 60.0,
+    "frame_count": 330,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "duration_seconds": 5.5,
+    "trajectory_frame_count": 270,
+    "trajectory_frame_offset": 60,
+    "empty_scene_frames": 48,
+    "object_preview_frames": 12,
+    "first_contact_time_seconds": 3.275,
+    "probes": {
+      "baseline": {
+        "frame": 197,
+        "trajectory_frame": 137,
+        "time_seconds": 3.283333333333333,
+        "offset_ms": -1000,
+        "image_path": "practice_equal_mass_baseline.png"
+      },
+      "preCollision": {
+        "frame": 245,
+        "trajectory_frame": 185,
+        "time_seconds": 4.083333333333333,
+        "offset_ms": -200,
+        "image_path": "practice_equal_mass_preCollision.png"
+      },
+      "collision": {
+        "frame": 269,
+        "trajectory_frame": 209,
+        "time_seconds": 4.483333333333333,
+        "offset_ms": 200,
+        "image_path": "practice_equal_mass_collision.png"
+      },
+      "postCollision": {
+        "frame": 317,
+        "trajectory_frame": 257,
+        "time_seconds": 5.283333333333333,
+        "offset_ms": 1000,
+        "image_path": "practice_equal_mass_postCollision.png"
+      }
+    }
+  }
+}

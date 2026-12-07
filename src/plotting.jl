@@ -30,8 +30,8 @@ function make_pf_timing_spec(; label,
 end
 
 function _model_config(model_key::Symbol;
-                       drift_std::Float64=1.5,
-                       proposal_drift_std::Float64=0.25,
+                       drift_std::Float64=DEFAULT_MASS_LOG_STD.drift_step,
+                       proposal_drift_std::Float64=DEFAULT_MASS_LOG_STD.drift_mh,
                        msc_params::MSCParams=DEFAULT_MSC_PARAMS)
     if model_key in (:particle_filter, :particlefilter, :pf, :static)
         return (
@@ -70,8 +70,8 @@ function _model_config(model_key::Symbol;
 end
 
 _model_config(model_key::AbstractString;
-              drift_std::Float64=1.5,
-              proposal_drift_std::Float64=0.25,
+              drift_std::Float64=DEFAULT_MASS_LOG_STD.drift_step,
+              proposal_drift_std::Float64=DEFAULT_MASS_LOG_STD.drift_mh,
               msc_params::MSCParams=DEFAULT_MSC_PARAMS) =
     _model_config(Symbol(model_key);
                   drift_std=drift_std,
@@ -79,8 +79,8 @@ _model_config(model_key::AbstractString;
                   msc_params=msc_params)
 
 function _model_config(config::NamedTuple;
-                       drift_std::Float64=1.5,
-                       proposal_drift_std::Float64=0.25,
+                       drift_std::Float64=DEFAULT_MASS_LOG_STD.drift_step,
+                       proposal_drift_std::Float64=DEFAULT_MASS_LOG_STD.drift_mh,
                        msc_params::MSCParams=DEFAULT_MSC_PARAMS)
     required = (:key, :label, :pf_model, :gm_args_builder, :history_runner, :timing_spec)
     all(key -> haskey(config, key), required) ||
@@ -89,8 +89,8 @@ function _model_config(config::NamedTuple;
 end
 
 function _resolve_model_configs(models;
-                                drift_std::Float64=1.5,
-                                proposal_drift_std::Float64=0.25,
+                                drift_std::Float64=DEFAULT_MASS_LOG_STD.drift_step,
+                                proposal_drift_std::Float64=DEFAULT_MASS_LOG_STD.drift_mh,
                                 msc_params::MSCParams=DEFAULT_MSC_PARAMS)
     items = models isa AbstractVector ? models : [models]
     return [_model_config(item;
@@ -100,8 +100,8 @@ function _resolve_model_configs(models;
 end
 
 function timing_spec(model_key;
-                     drift_std::Float64=1.5,
-                     proposal_drift_std::Float64=0.25,
+                     drift_std::Float64=DEFAULT_MASS_LOG_STD.drift_step,
+                     proposal_drift_std::Float64=DEFAULT_MASS_LOG_STD.drift_mh,
                      msc_params::MSCParams=DEFAULT_MSC_PARAMS)
     if model_key isa NamedTuple && haskey(model_key, :pf_model)
         return model_key
@@ -113,8 +113,8 @@ function timing_spec(model_key;
 end
 
 function _resolve_timing_specs(model_specs;
-                               drift_std::Float64=1.5,
-                               proposal_drift_std::Float64=0.25,
+                               drift_std::Float64=DEFAULT_MASS_LOG_STD.drift_step,
+                               proposal_drift_std::Float64=DEFAULT_MASS_LOG_STD.drift_mh,
                                msc_params::MSCParams=DEFAULT_MSC_PARAMS)
     items = model_specs isa AbstractVector ? model_specs : [model_specs]
     return [timing_spec(item;
@@ -200,22 +200,28 @@ function sample_shared_scene_bank(T::Int, sim, template;
     return scenes
 end
 
-function _run_timed_filter_pass(spec,
-                                gm_args,
-                                obs::Vector{Gen.ChoiceMap};
-                                particles::Int=20,
-                                rejuv_moves::Int=1,
-                                measure::Bool=true)
+"""Run the standard filter. Optionally record its weighted state at onset and after each update."""
+function run_filter_pass(spec, gm_args, obs::Vector{Gen.ChoiceMap};
+                         particles::Int=20, rejuv_moves::Int=1, measure::Bool=true,
+                         ess_threshold=particles/2, record_resampling! = nothing,
+                         record! = (state, t, accepted) -> nothing)
     get_args = spec.online_args(gm_args)
     state = Gen.initialize_particle_filter(spec.pf_model, get_args(0), EmptyChoiceMap(), particles)
     step_times_s = zeros(length(obs))
+    record!(state, 0, 0)
 
     for (t, obs_t) in enumerate(obs)
         elapsed = @elapsed begin
             Gen.particle_filter_step!(state, get_args(t), spec.argdiffs, obs_t)
-            Gen.maybe_resample!(state, ess_threshold=particles / 2)
-            spec.rejuvenate!(state, t, particles, rejuv_moves)
+            # Gen resets the weights when it resamples. Keep the originals for diagnostics.
+            before = isnothing(record_resampling!) ? nothing : copy(Gen.get_log_weights(state))
+            resampled = Gen.maybe_resample!(state; ess_threshold)
+            accepted = spec.rejuvenate!(state, t, particles, rejuv_moves)
         end
+        if !isnothing(record_resampling!)
+            record_resampling!(t, before, resampled ? copy(state.parents) : nothing)
+        end
+        record!(state, t, accepted)
 
         if measure
             step_times_s[t] = elapsed
@@ -224,6 +230,8 @@ function _run_timed_filter_pass(spec,
 
     return step_times_s
 end
+
+const _run_timed_filter_pass = run_filter_pass
 
 """
 Benchmark normalized per-step runtime for a single timing spec on a fixed scene bank.
@@ -310,8 +318,8 @@ function plot_step_runtime_comparison(model_specs;
                                       ground_truth_mass=nothing,
                                       particles::Int=30,
                                       rejuv_moves::Int=2,
-                                      drift_std::Float64=1.5,
-                                      proposal_drift_std::Float64=0.25,
+                                      drift_std::Float64=DEFAULT_MASS_LOG_STD.drift_step,
+                                      proposal_drift_std::Float64=DEFAULT_MASS_LOG_STD.drift_mh,
                                       msc_params::MSCParams=DEFAULT_MSC_PARAMS,
                                       seed::Int=1,
                                       warmup::Bool=true,
@@ -388,8 +396,8 @@ function run_mass_ratio_history_comparison(models;
                                            ground_truth_mass=nothing,
                                            particles::Int=30,
                                            rejuv_moves::Int=2,
-                                           drift_std::Float64=1.5,
-                                           proposal_drift_std::Float64=0.25,
+                                           drift_std::Float64=DEFAULT_MASS_LOG_STD.drift_step,
+                                           proposal_drift_std::Float64=DEFAULT_MASS_LOG_STD.drift_mh,
                                            msc_params::MSCParams=DEFAULT_MSC_PARAMS,
                                            seed::Int=1)
     configs = _resolve_model_configs(models;

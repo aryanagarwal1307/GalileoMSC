@@ -2,14 +2,21 @@
 # Observation model
 ################################################################################
 
+const POSITION_OBSERVATION_STD = 0.30
+
 @gen function observe(state::RigidBodyState)
-    position ~ broadcasted_normal(state.position, 0.25)
+    position ~ broadcasted_normal(state.position, POSITION_OBSERVATION_STD)
     return position
 end
 
 ################################################################################
 # Latent update helpers
 ################################################################################
+
+# Standard deviations of natural-log mass increments. The Gen choice itself is a mass.
+const DEFAULT_MASS_LOG_STD = (initial_mh=3.0, drift_step=0.04, drift_mh=0.04, collision=3.0)
+const INITIAL_MH_LOG_STD = Base.ScopedValues.ScopedValue(DEFAULT_MASS_LOG_STD.initial_mh)
+@dist mass_step(previous_mass, log_std) = exp(normal(log(previous_mass), log_std))
 
 function update_latents(ls::RigidBodyLatents, mass::Float64)
     RigidBodyLatents(setproperties(ls.data; mass=mass))
@@ -50,14 +57,17 @@ tracked_mass_object(state::BulletState, object_id::Int=1) = tracked_mass_object(
 # Initial prior
 ################################################################################
 
-# The bounds are symmetric in log space, so 1.0 is the prior's center.
-const MASS_PRIOR_LOW = 0.25
-const MASS_PRIOR_CENTER = 1.0
-const MASS_PRIOR_HIGH = 4.0
+# Defaults for callers that do not supply a scene-specific appearance prior.
+const MASS_PRIOR_LOW = 0.015625
+const MASS_PRIOR_CENTER = 8.0
+const MASS_PRIOR_HIGH = 64.0
 const MASS_PRIOR_LOG_STD = 0.15
+const MASS_PRIOR = Base.ScopedValues.ScopedValue((
+    low=MASS_PRIOR_LOW, high=MASS_PRIOR_HIGH, center=MASS_PRIOR_CENTER, log_std=MASS_PRIOR_LOG_STD))
 
 @gen function sample_object(ls::RigidBodyLatents)
-    mass ~ log_symmetric_peak(MASS_PRIOR_LOW, MASS_PRIOR_HIGH, MASS_PRIOR_CENTER, MASS_PRIOR_LOG_STD)
+    p = MASS_PRIOR[]
+    mass ~ log_symmetric_peak(p.low, p.high, p.center, p.log_std)
     return update_latents(ls, mass)
 end
 

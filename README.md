@@ -69,7 +69,7 @@ Put a JATOS results export in `data/`, then run:
 ```sh
 source py-env/bin/activate
 python -m pip install -r requirements-data.txt
-python data_parsing.py my_results.zip
+python scripts/data_parsing.py my_results.zip
 ```
 
 This saves trial, participant, and all-record CSV tables under

@@ -1,19 +1,20 @@
 """Convert Galileo JATOS exports into pandas tables and CSV files.
 
-Run: python data_parsing.py my_results.zip
+Run: python scripts/data_parsing.py my_results.zip
 The filename is looked up in data/ unless you supply an existing file path.
 """
 
 import argparse
 import json
 from pathlib import Path, PurePosixPath
+import re
 import warnings
 import zipfile
 
 import pandas as pd
 
 
-DATA_DIR = Path(__file__).resolve().parent / "data"
+DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 
 # These identifiers and settings belong to the whole participant run.
 CONTEXT_COLUMNS = [
@@ -76,12 +77,16 @@ def read_sources(path):
         for name in sorted(archive.namelist()):
             parts = PurePosixPath(name).parts
             # Ignore uploaded files; only read a component's result data.
-            if (len(parts) < 3 or parts[-1] != "data.txt"
-                    or not parts[-2].startswith("comp_result_")
-                    or not parts[-3].startswith("study_result_")):
+            if len(parts) < 3 or parts[-1] != "data.txt":
                 continue
-            study_id = parts[-3].removeprefix("study_result_")
-            component_id = parts[-2].removeprefix("comp_result_")
+            study_match = re.fullmatch(r"study_result_(\d+)", parts[-3])
+            # Actual JATOS exports use comp-result_; the documented layout
+            # and older supported exports use comp_result_.
+            component_match = re.fullmatch(r"comp[-_]result_(\d+)", parts[-2])
+            if study_match is None or component_match is None:
+                continue
+            study_id = study_match.group(1)
+            component_id = component_match.group(1)
             context = {
                 "jatos_study_result_id": int(study_id),
                 "jatos_component_result_id": int(component_id),
@@ -96,7 +101,7 @@ def read_sources(path):
 def load_records(filename):
     """Load experiment records, keeping each run's identity and source."""
     path = Path(filename).expanduser()
-    if not path.is_file():
+    if not path.is_file() and not path.is_absolute() and len(path.parts) == 1:
         path = DATA_DIR / path
     records = []
     for member, text, context in read_sources(path):
