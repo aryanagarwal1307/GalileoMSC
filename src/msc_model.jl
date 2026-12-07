@@ -99,17 +99,23 @@ end
     )
 end
 
-# Pick the per-capsule clause. TODO: this could become a capsule property.
-function msc_clause_branch(cap::MSC)
-    cap isa CollisionMSC && return :collision
-    error("Unknown capsule type: $(typeof(cap))")
-end
-
-# Switch combinator for capsule birth clauses.
 const msc_capsule_clause = Gen.Switch(
     MSC_CLAUSE_BRANCHES,
     msc_collision_clause
 )
+
+# A capsule ID encodes its event type. A literal selector in the static caller
+# gives Switch a NoChange selector when Gen regenerates a clause at that ID.
+@gen (static) function msc_collision_clause_call(objects::BulletState, cap::CollisionMSC, params::MSCParams)
+    clause ~ msc_capsule_clause(:collision, objects, cap, params)
+    return clause
+end
+
+msc_clause_call(::CollisionMSC) = msc_collision_clause_call
+
+function msc_clause_call(cap::MSC)
+    error("Unknown capsule type: $(typeof(cap))")
+end
 
 # A generative function that does the capsule step and physics update.
 @gen function msc_physics_step(t::Int, prev::MSCState, sim::BulletSim, params::MSCParams)
@@ -122,8 +128,8 @@ const msc_capsule_clause = Gen.Switch(
 
     if capsule_update.stats.born
         cap = capsule_update.capsules[end]
-        branch = msc_clause_branch(cap)
-        capsule_diff = {:msc_switch => cap.id => :clause} ~ msc_capsule_clause(branch, prev.objects, cap, params)
+        clause_call = msc_clause_call(cap)
+        capsule_diff = {:msc_switch => cap.id} ~ clause_call(prev.objects, cap, params)
         diffed_objects = apply_capsule_diffs(prev.objects, CapsuleDiff[capsule_diff])
         checkpoint_t = t
         checkpoint_msc_id = cap.id
