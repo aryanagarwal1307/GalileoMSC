@@ -17,6 +17,7 @@ The initial appearance prior has its own `prior.log_std`. Replay earlier batches
 
 ## Inspect a run
 
+- A completed batch saves total wall-clock seconds in `timing.json` as `elapsed_s`. The command-line timer starts when the driver script begins and ends after all workers have written their run files.
 - `<condition>/<model>/run_NNN.json` is the compact file Pluto reads. It contains the seed, elapsed seconds for the filter and recording, the MH totals, and one weighted judgment per frame.
 - The neighboring `run_NNN.diagnostics.json` contains the corresponding particle history. In `frames`, update `t=0` is the prior. Entry `t+1` in Julia corresponds to entry `t+1` of the condition's frame and time arrays. For each particle, `mass_ratio` is ramp mass divided by table mass, and `positions` are its fitted world-space XYZ positions in meters. The recorded trajectory under `replay/stimuli/generated/trajectories/` supplies the observed positions for comparison. At updates after onset, MSC particles also carry their active capsules and birth/persistence/death statistics.
 - Frame weights are normalized **after** the update, resampling and MH. The dot product of these weights with the log₂ particle ratios recovers the judgment (up to rounding). `accepted` counts accepted MH proposals at that update. At each update after onset the number attempted is particles × moves. `log_evidence` is Gen's cumulative particle-filter estimate of log marginal likelihood.

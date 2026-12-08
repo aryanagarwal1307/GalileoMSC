@@ -1,4 +1,5 @@
 #!/usr/bin/env julia
+const DRIVER_STARTED_NS = time_ns()
 using GalileoMSC, Gen, JSON
 using PhyBullet: pb, BulletState
 using Base.ScopedValues: with
@@ -134,7 +135,7 @@ function save_json(path, value)
     mv(path * ".tmp", path)
 end
 
-function main(cfg=SETTINGS; output_root=RESULTS_DIR)
+function main(cfg=SETTINGS; output_root=RESULTS_DIR, started_ns=time_ns())
     cfg.runs > 0 && cfg.particles > 0 && cfg.moves >= 0 || error("Invalid run, particle or move count")
     cfg.mass_kernel == "lognormal" || error("This runner uses the lognormal mass kernel")
     all(s -> isfinite(s) && s > 0, mass_widths(cfg)) || error("Log-mass widths must be finite and positive")
@@ -170,6 +171,9 @@ function main(cfg=SETTINGS; output_root=RESULTS_DIR)
         save_json(prefix * ".json", result)
         println("$(conditions[i])/$model/$run finished in $(round(result.elapsed_s; digits=1)) s")
     end
+    elapsed_s = (time_ns() - started_ns) / 1e9
+    save_json(joinpath(batch, "timing.json"), (; elapsed_s))
+    println("Batch completed in $(round(elapsed_s; digits=1)) s")
     return batch
 end
 
@@ -177,5 +181,5 @@ if myid() == 1 && abspath(PROGRAM_FILE) == @__FILE__
     if nprocs() > 1
         @everywhere workers() include($(@__FILE__))
     end
-    main(isempty(ARGS) ? SETTINGS : read_settings(only(ARGS)))
+    main(isempty(ARGS) ? SETTINGS : read_settings(only(ARGS)); started_ns=DRIVER_STARTED_NS)
 end
